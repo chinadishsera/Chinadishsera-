@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>China Dish Sera - ኤሌክትሮኒክስ ሱቅ እና የዲሽ ጥገና</title>
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --primary: #0f172a;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --error: #dc2626;
+      --scan-btn: #0284c7;
+      --insert-btn: #0f766e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #fff;
+      padding: 1.5rem 1rem;
+      text-align: center;
+      border-bottom: 4px solid var(--accent);
+    }
+
+    header h1 {
+      font-size: 1.9rem;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.3rem;
+    }
+
+    header p {
+      color: #cbd5e1;
+      font-size: 0.95rem;
+    }
+
+    .support-bar {
+      background-color: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      text-align: center;
+      padding: 0.6rem;
+      font-size: 0.95rem;
+    }
+
+    .support-bar a {
+      color: #0f172a;
+      text-decoration: underline;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 1.5rem auto;
+      padding: 0 1rem;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 160px;
+      padding: 0.9rem 1rem;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.96rem;
+      cursor: pointer;
+      color: var(--text);
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .tab-btn.admin-tab {
+      border-color: #cbd5e1;
+      background: #f1f5f9;
+    }
+
+    .tab-btn.admin-tab.active {
+      background: #0f766e;
+      border-color: #0f766e;
+      color: #fff;
+    }
+
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      border: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+    }
+
+    .card h2 {
+      font-size: 1.35rem;
+      margin-bottom: 0.4rem;
+      color: var(--primary);
+      border-left: 4px solid var(--accent);
+      padding-left: 0.75rem;
+    }
+
+    .card p.subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.15rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .product-item {
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: transform 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .product-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    .product-item.selected {
+      border-color: var(--accent);
+      background: #fffbeb;
+    }
+
+    .product-item.disabled-stock {
+      opacity: 0.62;
+      border-color: #fca5a5;
+      background: #fef2f2;
+    }
+
+    .product-item.disabled-stock .product-img-wrap {
+      cursor: not-allowed;
+    }
+
+    .product-img-wrap {
+      width: 100%;
+      height: 170px;
+      background: #f1f5f9;
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .product-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .product-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+    }
+
+    .product-badge.new-tag {
+      left: auto;
+      right: 8px;
+      background: #16a34a;
+    }
+
+    .product-badge.stock-off-tag {
+      left: auto;
+      right: 8px;
+      background: #dc2626;
+    }
+
+    .product-body {
+      padding: 0.95rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .product-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      cursor: pointer;
+    }
+
+    .product-item.disabled-stock .product-header {
+      cursor: not-allowed;
+    }
+
+    .product-header input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .product-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: var(--primary);
+      line-height: 1.35;
+    }
+
+    .product-desc {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    .stock-alert-label {
+      margin-top: 0.5rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--error);
+      background: #fee2e2;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    .product-options {
+      margin-top: 0.85rem;
+      padding-top: 0.75rem;
+      border-top: 1px dashed var(--border);
+      display: none;
+    }
+
+    .product-item.selected:not(.disabled-stock) .product-options {
+      display: block;
+    }
+
+    .product-options label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+      color: var(--text);
+    }
+
+    .product-options input,
+    .product-options select {
+      width: 100%;
+      padding: 0.5rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: #fff;
+      margin-bottom: 0.45rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+      font-size: 0.92rem;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 0.7rem 0.85rem;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+      background: #fff;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .hint-text {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    /* የካርታ እና የስካን ሳጥን */
+    .map-widget {
+      background: #f1f5f9;
+      padding: 1rem;
+      border-radius: 12px;
+      margin-bottom: 1rem;
+      border: 1.5px solid #cbd5e1;
+    }
+
+    .map-layout {
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 0.85rem;
+      align-items: stretch;
+      margin-bottom: 0.75rem;
+    }
+
+    @media (max-width: 720px) {
+      .map-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .map-canvas {
+      width: 100%;
+      height: 280px;
+      border-radius: 10px;
+      border: 1.5px solid #94a3b8;
+      overflow: hidden;
+      background: #e2e8f0;
+      z-index: 1;
+    }
+
+    .map-side-controls {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.65rem;
+      background: #ffffff;
+      padding: 0.85rem;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn {
+      padding: 0.7rem 1rem;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.92rem;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-scan {
+      background: var(--scan-btn);
+      color: #fff;
+      width: 100%;
+    }
+
+    .btn-scan:hover {
+      background: #0369a1;
+    }
+
+    .btn-insert {
+      background: var(--insert-btn);
+      color: #fff;
+      width: 100%;
+    }
+
+    .btn-insert:hover {
+      background: #115e59;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      width: 100%;
+      font-size: 1.05rem;
+      padding: 0.95rem;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-photo {
+      background: #0284c7;
+      color: #fff;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.82rem;
+    }
+
+    .btn-photo:hover {
+      background: #0369a1;
+    }
+
+    .btn-edit {
+      background: #1e293b;
+      color: #fff;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.82rem;
+    }
+
+    .btn-edit:hover {
+      background: #334155;
+    }
+
+    .btn-lock-item {
+      background: #d97706;
+      color: #fff;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.82rem;
+    }
+
+    .btn-unlock-item {
+      background: #16a34a;
+      color: #fff;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.82rem;
+    }
+
+    .btn-danger {
+      background: var(--error);
+      color: #fff;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.82rem;
+    }
+
+    .btn-danger:hover {
+      background: #b91c1c;
+    }
+
+    .map-info {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+      min-height: 1.2rem;
+    }
+
+    .status-msg {
+      margin-top: 1rem;
+      padding: 0.9rem;
+      border-radius: 8px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .status-msg.success {
+      display: block;
+      background: #dcfce7;
+      color: var(--success);
+      border: 1px solid #86efac;
+    }
+
+    .status-msg.error {
+      display: block;
+      background: #fee2e2;
+      color: var(--error);
+      border: 1px solid #fca5a5;
+    }
+
+    /* Admin Panel Styles */
+    .admin-login-box {
+      max-width: 420px;
+      margin: 1rem auto;
+      background: #f8fafc;
+      padding: 1.5rem;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      text-align: center;
+    }
+
+    .img-preview-box {
+      width: 100%;
+      max-width: 280px;
+      height: 170px;
+      border: 2px dashed #94a3b8;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #ffffff;
+      margin-top: 0.6rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+      padding: 0.5rem;
+    }
+
+    .img-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .admin-items-list {
+      margin-top: 1rem;
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .admin-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.85rem;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      flex-wrap: wrap;
+    }
+
+    .admin-item-row.is-disabled {
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+
+    .admin-item-info {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .admin-item-info img {
+      width: 60px;
+      height: 60px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid #cbd5e1;
+    }
+
+    .admin-row-actions {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .edit-box {
+      background: #fffbeb;
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-top: 1.25rem;
+      display: none;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem 1rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+      border-top: 1px solid var(--border);
+      margin-top: 2rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>📡 China Dish Sera</h1>
+    <p>ዘመናዊ የኤሌክትሮኒክስ ዕቃዎች መሸጫ፣ የዲሽ ጥገና እና የቲቪ ተከላ አገልግሎት</p>
+  </header>
+
+  <div class="support-bar">
+    📞 ለፈጣን ድጋፍ እና መረጃ ይደውሉ፡ <a href="tel:0978749166">0978749166</a>
+  </div>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-shop-btn" onclick="switchTab('shop-section', this)">🛒 የኤሌክትሮኒክስ ዕቃዎች መግዣ (<span id="product-count-badge">15</span> ዕቃዎች)</button>
+      <button class="tab-btn" onclick="switchTab('service-section', this)">🛠️ የዲሽ ጥገና እና ቲቪ ተከላ</button>
+      <button class="tab-btn admin-tab" onclick="switchTab('admin-section', this)">🔐 Admin (ዕቃ መጨመሪያ እና ማስተካከያ)</button>
+    </div>
+
+    <!-- ክፍል 1፡ የኤሌክትሮኒክስ ዕቃዎች ትዕዛዝ -->
+    <div id="shop-section" class="section active">
+      <div class="card">
+        <h2>1. የሚፈልጓቸውን የኤሌክትሮኒክስ ዕቃዎች ይምረጡ</h2>
+        <p class="subtitle">የሚፈልጉትን ዕቃ ፎቶ ወይም ሳጥን ላይ ምልክት ያድርጉና ሜትሩን፣ ፍሬውን ወይም ትልቀቱን/ዋጋውን ይምረጡ።</p>
+
+        <div class="products-grid" id="products-container"></div>
+
+        <form id="order-form" action="https://formspree.io/f/mvkrznzv" method="POST">
+          <h2>2. የደንበኛ መረጃ እና የቦታ (Location) ማስገቢያ</h2>
+          <p class="subtitle">ከታች ያለውን <strong>Scan</strong> ቁልፍ በመጫን ያሉበትን ቦታ ይፈልጉ፣ ከዚያ <strong>ሎኬሽን አስገባ</strong> የሚለውን ይጫኑ።</p>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="order-name">ሙሉ ስም *</label>
+              <input type="text" id="order-name" name="የደንበኛ_ስም" required placeholder="ለምሳሌ፡ አበበ ከበደ" />
+            </div>
+            <div class="form-group">
+              <label for="order-phone">ስልክ ቁጥር *</label>
+              <input type="tel" id="order-phone" name="ስልክ_ቁጥር" required placeholder="ለምሳሌ፡ 0911223344" />
+            </div>
+            <div class="form-group">
+              <label for="order-email">ኢሜል (አማራጭ)</label>
+              <input type="email" id="order-email" name="email" placeholder="example@gmail.com" />
+            </div>
+          </div>
+
+          <div class="map-widget">
+            <label style="font-weight: 700; display: block; margin-bottom: 0.6rem;">🗺️ ካርታ እና የGPS ቦታ መፈለጊያ</label>
+            <div class="map-layout">
+              <div id="order-map" class="map-canvas"></div>
+              <div class="map-side-controls">
+                <p style="font-size: 0.82rem; color: var(--muted);">1. በመጀመሪያ ቦታዎን በጂፒኤስ ይፈልጉ፦</p>
+                <button type="button" class="btn btn-scan" onclick="scanLocation('order')">
+                  📡 Scan (ቦታ ፈልግ)
+                </button>
+                <p style="font-size: 0.82rem; color: var(--muted); margin-top: 0.25rem;">2. ቦታው ሲገኝ ወደ ፎርሙ ያስገቡ፦</p>
+                <button type="button" class="btn btn-insert" onclick="insertLocation('order')">
+                  📍 ሎኬሽን አስገባ
+                </button>
+              </div>
+            </div>
+            <div id="order-map-info" class="map-info">ካርታው በገጹ ላይ ተከፍቷል። "Scan" የሚለውን በመጫን ያሉበትን ቦታ ይፈልጉ።</div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="order-location">የተገኘው የሎኬሽን አድራሻ / Google Maps ሊንክ *</label>
+              <input type="text" id="order-location" name="የደንበኛ_ሎኬሽን_Maps" required placeholder="'ሎኬሽን አስገባ' ሲጫኑ እዚህ ይገባል (ወይም በጽሑፍ ያስገቡ)" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="order-note">ተጨማሪ ማሳሰቢያ (ካለ)</label>
+            <textarea id="order-note" name="ተጨማሪ_ማሳሰቢያ" rows="2" placeholder="ስለ ትዕዛዝዎ ተጨማሪ መረጃ ካለ እዚህ ይጻፉ..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="order-submit-btn">Send (ትዕዛዙን ወደ ኢሜል ላክ)</button>
+          <div id="order-status" class="status-msg"></div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ክፍል 2፡ የዲሽ ጥገና፣ ቻናል ሪሎድ እና የቲቪ ተከላ -->
+    <div id="service-section" class="section">
+      <div class="card">
+        <h2>የዲሽ ጥገና፣ ቻናል ሪሎድ እና የቲቪ ተከላ መጠየቂያ</h2>
+        <p class="subtitle">ባለሙያ ወደ ቤትዎ ወይም ድርጅትዎ እንዲመጣ ከታች ያለውን ቅጽ ይሙሉ።</p>
+
+        <form id="service-form" action="https://formspree.io/f/mvkrznzv" method="POST">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="srv-name">ሙሉ ስም *</label>
+              <input type="text" id="srv-name" name="የደንበኛ_ስም" required placeholder="ሙሉ ስምዎን ያስገቡ" />
+            </div>
+            <div class="form-group">
+              <label for="srv-phone">ስልክ ቁጥር *</label>
+              <input type="tel" id="srv-phone" name="ስልክ_ቁጥር" required placeholder="09..." />
+            </div>
+            <div class="form-group">
+              <label for="srv-type">የአገልግሎት ዓይነት *</label>
+              <select id="srv-type" name="የአገልግሎት_ዓይነት" required>
+                <option value="">-- አገልግሎት ይምረጡ --</option>
+                <option value="አዲስ ዲሽ ተከላ (New Dish Installation)">አዲስ ዲሽ ተከላ (New Dish Installation)</option>
+                <option value="የዲሽ ጥገና እና ሲግናል ማስተካከል (Dish Repair)">የዲሽ ጥገና እና ሲግናል ማስተካከል (Dish Repair)</option>
+                <option value="የቻናል ሪሎድ እና ሶፍትዌር ማደስ (Channel Reload)">የቻናል ሪሎድ እና ሶፍትዌር ማደስ (Channel Reload)</option>
+                <option value="የቲቪ ግድግዳ ላይ ተከላ (TV Wall Mount Installation)">የቲቪ ግድግዳ ላይ ተከላ (TV Wall Mount Installation)</option>
+                <option value="የቲቪ ብርሃን (LED Backlight) ጥገና">የቲቪ ብርሃን (LED Backlight) ጥገና</option>
+                <option value="ሙሉ ፓኬጅ (ዲሽ + ቲቪ ተከላ)">ሙሉ ፓኬጅ (ዲሽ + ቲቪ ተከላ)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="srv-tv-size">የቲቪ መጠን (ለቲቪ ተከላ ከሆነ)</label>
+              <select id="srv-tv-size" name="የቲቪ_መጠን">
+                <option value="አያስፈልግም">አያስፈልግም / አይመለከትም</option>
+                <option value="32 ኢንች">32 ኢንች</option>
+                <option value="40 - 43 ኢንች">40 - 43 ኢንች</option>
+                <option value="50 - 55 ኢንች">50 - 55 ኢንች</option>
+                <option value="65 ኢንች እና ከዚያ በላይ">65 ኢንች እና ከዚያ በላይ</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="map-widget">
+            <label style="font-weight: 700; display: block; margin-bottom: 0.6rem;">🗺️ ካርታ እና የGPS ቦታ መፈለጊያ</label>
+            <div class="map-layout">
+              <div id="srv-map" class="map-canvas"></div>
+              <div class="map-side-controls">
+                <p style="font-size: 0.82rem; color: var(--muted);">1. በመጀመሪያ ቦታዎን በጂፒኤስ ይፈልጉ፦</p>
+                <button type="button" class="btn btn-scan" onclick="scanLocation('srv')">
+                  📡 Scan (ቦታ ፈልግ)
+                </button>
+                <p style="font-size: 0.82rem; color: var(--muted); margin-top: 0.25rem;">2. ቦታው ሲገኝ ወደ ፎርሙ ያስገቡ፦</p>
+                <button type="button" class="btn btn-insert" onclick="insertLocation('srv')">
+                  📍 ሎኬሽን አስገባ
+                </button>
+              </div>
+            </div>
+            <div id="srv-map-info" class="map-info">ካርታው በገጹ ላይ ተከፍቷል። "Scan" የሚለውን በመጫን ያሉበትን ቦታ ይፈልጉ።</div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="srv-location">የተገኘው የሎኬሽን አድራሻ / Google Maps ሊንክ *</label>
+              <input type="text" id="srv-location" name="የደንበኛ_ሎኬሽን_Maps" required placeholder="'ሎኬሽን አስገባ' ሲጫኑ እዚህ ይገባል (ወይም በጽሑፍ ያስገቡ)" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="srv-details">የችግሩ ወይም የአገልግሎቱ ዝርዝር መግለጫ</label>
+            <textarea id="srv-details" name="ዝርዝር_መግለጫ" rows="3" placeholder="ለምሳሌ፡ ሲግናል ጠፍቷል፣ ቻናል አይሰራም፣ ወይም ቲቪ ግድግዳ ላይ መስቀል እፈልጋለሁ..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="srv-submit-btn">Send (የአገልግሎት ጥያቄውን ወደ ኢሜል ላክ)</button>
+          <div id="srv-status" class="status-msg"></div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ክፍል 3፡ Admin Panel -->
+    <div id="admin-section" class="section">
+      <div class="card">
+        <h2>🔐 Admin Panel - 15ቱን ዕቃዎች ፎቶ መቀየር፣ ማገድ/መክፈት እና አዲስ መጨመር</h2>
+        <p class="subtitle">ከዚህ በፊት የተቀመጡትን 15 ቋሚ ዕቃዎች መረጃ ሳይነኩ <strong>ፎቶ ቀይር</strong> የሚለውን በመጫን ፎቶ ብቻ መቀየር፣ ሲያልቅ <strong>አግድ</strong> ማድረግ ወይም በ<strong>ቀይር</strong> ማስተካከል ይችላሉ።</p>
+
+        <!-- ቀጥታ ፎቶ መቀየሪያ ድብቅ File Input -->
+        <input type="file" id="direct-photo-replace-input" accept="image/*" style="display: none;" onchange="handleDirectPhotoReplaced(event)" />
+
+        <!-- የፓስወርድ መግቢያ -->
+        <div id="admin-login-box" class="admin-login-box">
+          <h3 style="margin-bottom: 0.5rem; color: var(--primary);">የባለቤት መግቢያ (Admin Login)</h3>
+          <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 1rem;">የአድሚን ፓስወርድ ያስገቡ።</p>
+          <div class="form-group" style="text-align: left;">
+            <label for="admin-pass-input">ፓስወርድ (Password)</label>
+            <input type="password" id="admin-pass-input" placeholder="ፓስወርድ ያስገቡ..." />
+          </div>
+          <button type="button" class="btn btn-primary" onclick="loginAdmin()">ግባ (Unlock Admin)</button>
+          <div id="admin-login-msg" class="status-msg"></div>
+        </div>
+
+        <!-- ከገቡ በኋላ የሚታይ ዳሽቦርድ -->
+        <div id="admin-dashboard" style="display: none;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+            <span style="font-weight: 700; color: var(--success);">✅ እንደ አድሚን ገብተዋል</span>
+            <button type="button" class="btn btn-scan" style="width: auto;" onclick="logoutAdmin()">🔒 ውጣ (Lock)</button>
+          </div>
+
+          <!-- 1. አዲስ ዕቃ መጫኛ ፎርም -->
+          <form id="admin-add-form" style="background: #f8fafc; padding: 1.25rem; border-radius: 10px; border: 1px solid var(--border);">
+            <h3 style="margin-bottom: 1rem; color: var(--primary);">➕ አዲስ ዕቃ ጨምር</h3>
+
+            <div class="form-group">
+              <label for="new-prod-photo">1. ከጋለሪ / ፋይል ፎቶ ይምረጡ (Choose File -> Mark -> Done) *</label>
+              <input type="file" id="new-prod-photo" accept="image/*" required onchange="previewAdminImage(event, 'new')" />
+              <div class="img-preview-box" id="admin-img-preview">የተመረጠው ፎቶ (Done ሲባል) እዚህ ይታያል</div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="new-prod-name">2. የዕቃው ስም *</label>
+                <input type="text" id="new-prod-name" required placeholder="ለምሳሌ፡ ሻዶ ኤልኢዲ ላይት / ጋቶ / Cable" />
+              </div>
+
+              <div class="form-group">
+                <label for="new-prod-measure-mode">3. የአመጣጥ / የመሸጫ ዓይነት *</label>
+                <select id="new-prod-measure-mode" onchange="handleMeasureModeChange()">
+                  <option value="meter">በሜትር (Meter - ለምሳሌ 1m = 500 ብር፣ 2m = 1,000 ብር)</option>
+                  <option value="piece">በፍሬ (Piece - ለምሳሌ 1 ፍሬ = 200 ወይም 300 ብር)</option>
+                  <option value="size">በትልቀቱ / መጠኑ (Size - ለምሳሌ ትንሽ/መካከለኛ/ትልቅ ወይም ኢንች/VA)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="new-prod-unit-price" id="unit-price-label">4. የአንድ ሜትር ዋጋ (በብር) *</label>
+                <input type="number" id="new-prod-unit-price" min="0" step="any" required placeholder="ለምሳሌ፡ 500" oninput="autoBuildBreakdown()" />
+                <div class="hint-text" id="unit-price-hint">1 ሜትር ስንት ብር እንደሚሸጥ ያስገቡ (ለምሳሌ 500 ብር)።</div>
+              </div>
+
+              <div class="form-group">
+                <label for="new-prod-qty" id="qty-label">5. መጠን / ብዛት (Amount) *</label>
+                <input type="number" id="new-prod-qty" min="1" value="1" required placeholder="ለምሳሌ፡ 1" oninput="autoBuildBreakdown()" />
+                <div class="hint-text" id="qty-hint">የሚገባውን የሜትር፣ የፍሬ ወይም የመጠን ብዛት ያስገቡ።</div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="new-prod-breakdown" id="breakdown-label">6. የዝርዝር መጠን እና ዋጋ ዝርዝር (በሜትር / በፍሬ / በትልቀቱ) *</label>
+              <textarea id="new-prod-breakdown" rows="2" required placeholder="ለምሳሌ፡ 1 ሜትር = 500 ብር, 2 ሜትር = 1,000 ብር, 3 ሜትር = 1,500 ብር"></textarea>
+              <div class="hint-text" id="breakdown-hint">በኮማ (,) ለይተው የሜትር፣ የፍሬ ወይም የትልቀት (መጠን) ዋጋዎችን ይዘርዝሩ።</div>
+            </div>
+
+            <div class="form-group">
+              <label for="new-prod-desc">ተጨማሪ መግለጫ (አማራጭ)</label>
+              <input type="text" id="new-prod-desc" placeholder="ለምሳሌ፡ ጥራት ያለው ኦሪጅናል ዕቃ" />
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="admin-upload-btn">📤 ዕቃውን ጫን (Upload to Store)</button>
+            <div id="admin-upload-status" class="status-msg"></div>
+          </form>
+
+          <!-- 2. ነባር ወይም አዲስ ዕቃን የመቀየሪያ / የማስተካከያ ሳጥን -->
+          <div id="edit-product-box" class="edit-box">
+            <h3 style="margin-bottom: 0.75rem; color: var(--primary);">✏️ ዕቃን ቀይር / አስተካክል</h3>
+            <input type="hidden" id="edit-prod-id" />
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="edit-prod-name">የዕቃው ስም *</label>
+                <input type="text" id="edit-prod-name" required />
+              </div>
+              <div class="form-group">
+                <label for="edit-prod-desc">መግለጫ *</label>
+                <input type="text" id="edit-prod-desc" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="edit-prod-options">የዋጋ / የመጠን / የሜትር ወይም የፍሬ አማራጮች (በኮማ , ይለዩ)</label>
+              <input type="text" id="edit-prod-options" placeholder="ለምሳሌ፡ 1 ሜትር = 500 ብር, 2 ሜትር = 1,000 ብር" />
+            </div>
+
+            <div class="form-group">
+              <label for="edit-prod-photo">አዲስ ፎቶ መቀየር ከፈለጉ ይምረጡ (አማራጭ)</label>
+              <input type="file" id="edit-prod-photo" accept="image/*" onchange="previewAdminImage(event, 'edit')" />
+              <div class="img-preview-box" id="edit-img-preview">የአሁኑ ፎቶ እዚህ ይታያል</div>
+            </div>
+
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+              <button type="button" class="btn btn-insert" style="flex: 1;" onclick="saveEditedProduct()">💾 ለውጡን አስቀምጥ (Save Changes)</button>
+              <button type="button" class="btn btn-danger" style="flex: 0 0 auto;" onclick="cancelEditProduct()">ሰርዝ (Cancel)</button>
+            </div>
+          </div>
+
+          <!-- 3. የሁሉም ዕቃዎች መቆጣጠሪያ ዝርዝር (ቋሚ 15ቱም + አዲሶቹ) -->
+          <div style="margin-top: 1.75rem;">
+            <h3 style="color: var(--primary); margin-bottom: 0.4rem;">📋 የ15ቱ ቋሚ ዕቃዎች እና አዲስ ዕቃዎች መቆጣጠሪያ (ፎቶ ቀይር / ማገድ / መክፈት)</h3>
+            <p style="font-size: 0.85rem; color: var(--muted);">የዕቃውን መረጃ ሳይቀይሩ ፎቶ ብቻ መቀየር ከፈለጉ <strong>ፎቶ ቀይር</strong> ይጫኑ፤ ዕቃ ሲያልቅ <strong>አግድ</strong> ይበሉ፤ ሲመጣ <strong>ክፈት</strong> ይበሉ።</p>
+            <div id="admin-all-items-list" class="admin-items-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>© 2026 China Dish Sera | የድጋፍ ስልክ፡ <strong>0978749166</strong></p>
+  </footer>
+
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Firebase SDK (ለCloud Database እና ማመሳሰል) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, setDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const isFirebaseConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
+    let db = null;
+
+    if (isFirebaseConfigured) {
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+      } catch (e) {
+        console.warn("Firebase init skipped:", e);
+      }
+    }
+
+    window.cloudStore = {
+      enabled: () => Boolean(db),
+      async fetchCustomProducts() {
+        if (!db) return null;
+        const q = query(collection(db, "china_dish_products"), orderBy("createdAt", "asc"));
+        const snap = await getDocs(q);
+        const items = [];
+        snap.forEach((d) => items.push({ cloudId: d.id, ...d.data() }));
+        return items;
+      },
+      async addCustomProduct(item) {
+        if (!db) return null;
+        const docRef = await addDoc(collection(db, "china_dish_products"), {
+          ...item,
+          createdAt: Date.now()
+        });
+        return docRef.id;
+      },
+      async upsertProductState(docId, data) {
+        if (!db || !docId) return;
+        await setDoc(doc(db, "china_dish_products", String(docId)), data, { merge: true });
+      },
+      async removeCustomProduct(cloudId) {
+        if (!db || !cloudId) return;
+        await deleteDoc(doc(db, "china_dish_products", String(cloudId)));
+      }
+    };
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (window.loadAllProducts) window.loadAllProducts();
+    });
+  </script>
+
+  <script>
+    const FORMSPREE_ENDPOINT = "https://formspree.io/f/mvkrznzv";
+    const ADMIN_PASSWORD = "admin1234";
+    const LOCAL_STORAGE_KEY = "china_dish_sera_custom_products";
+    const OVERRIDES_STORAGE_KEY = "china_dish_sera_product_overrides";
+
+    // 15 ነባር የኤሌክትሮኒክስ ዕቃዎች
+    const defaultProducts = [
+      {
+        id: 1,
+        name: "LED Backlight Strips (የቲቪ የውስጥ ብርሃን)",
+        desc: "ለተለያዩ ቲቪዎች የሚሆን ኦሪጅናል LED",
+        image: "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=600&q=80",
+        unitType: "select",
+        label: "የቲቪ መጠን ይምረጡ፡",
+        options: ["32 ኢንች (Set)", "40/43 ኢንች (Set)", "50/55 ኢንች (Set)", "65 ኢንች (Set)"]
+      },
+      {
+        id: 2,
+        name: "Voltage Stabilizer (ስቴቢላይዘር)",
+        desc: "ቲቪ እና ሪሲቨርን ከኤሌክትሪክ መዋዠቅ የሚጠብቅ",
+        image: "https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=600&q=80",
+        unitType: "select",
+        label: "አቅም (Capacity) እና ብዛት፡",
+        options: ["1000VA - 1 ፍሬ", "1500VA - 1 ፍሬ", "2000VA - 1 ፍሬ", "2 ፍሬ እና ከዚያ በላይ"]
+      },
+      {
+        id: 3,
+        name: "HD Satellite Decoder / Receiver (ሪሲቨር)",
+        desc: "ጥራት ያለው የዲሽ ሪሲቨር ከሪሞት ጋር",
+        image: "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=600&q=80",
+        unitType: "number",
+        label: "ብዛት (በፍሬ)፡",
+        defaultVal: 1,
+        unitName: "ፍሬ"
+      },
+      {
+        id: 4,
+        name: "Coaxial Dish Cable (የዲሽ ገመድ)",
+        desc: "ጥራት ያለው መዳብ የዲሽ ገመድ (RG6)",
+        image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=600&q=80",
+        unitType: "number",
+        label: "ርዝመት (በሜትር)፡",
+        defaultVal: 20,
+        unitName: "ሜትር"
+      },
+      {
+        id: 5,
+        name: "Universal LNB (Single / Twin)",
+        desc: "ፈጣን ሲግናል የሚስብ LNB",
+        image: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=80",
+        unitType: "select",
+        label: "ዓይነት ይምረጡ፡",
+        options: ["Single LNB (1 ፍሬ)", "Twin LNB ባለሁለት (1 ፍሬ)", "Quad LNB ባለአራት (1 ፍሬ)"]
+      },
+      {
+        id: 6,
+        name: "Satellite Dish Plate (የዲሽ ሰሃን)",
+        desc: "ዝገት የሚቋቋም ጠንካራ የዲሽ ሰሃን",
+        image: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=600&q=80",
+        unitType: "select",
+        label: "መጠን ይምረጡ፡",
+        options: ["60cm Dish (1 ፍሬ)", "90cm Dish (1 ፍሬ)", "120cm Dish (1 ፍሬ)"]
+      },
+      {
+        id: 7,
+        name: "TV Wall Mount Bracket (የቲቪ መስቀያ)",
+        desc: "ጠንካራ የግድግዳ ቲቪ መስቀያ ብረት",
+        image: "https://images.unsplash.com/photo-1593784991095-a205069470b6?auto=format&fit=crop&w=600&q=80",
+        unitType: "select",
+        label: "የቲቪ መጠን፡",
+        options: ["14 - 42 ኢንች", "32 - 55 ኢንች", "40 - 75 ኢንች (ተንቀሳቃሽ)"]
+      },
+      {
+        id: 8,
+        name: "HDMI Cable (4K High Speed)",
+        desc: "ጥራት ያለው ምስል እና ድምጽ ማስተላለፊያ",
+        image: "https://images.unsplash.com/photo-1601524909162-ae8725290836?auto=format&fit=crop&w=600&q=80",
+        unitType: "select",
+        label: "ርዝመት ይምረጡ፡",
+        options: ["1.5 ሜትር", "3 ሜትር", "5 ሜትር", "10 ሜትር"]
+      },
+      {
+        id: 9,
+        name: "Extension Power Strip (ባለብዙ ሶኬት ኤክስቴንሽን)",
+        desc: "ፊውዝ ያለው አስተማማኝ የኤሌክትሪክ ማከፋፈያ",
+        image: "https://images.unsplash.com/photo-1544724569-5f546fd6f2b5?auto=format&fit=crop&w=600&q=80",
+        unitType: "number",
+        label: "ብዛት (በፍሬ)፡",
+        defaultVal: 1,
+        unitName: "ፍሬ"
+      },
+      {
+        id: 10,
+        name: "Universal TV & Decoder Remote",
+        desc: "ለሁሉም ቲቪ እና ሪሲቨሮች የሚሆን ሪሞት",
+        image: "https://images.unsplash.com/photo-1522869635100-9f4c5e86aa37?auto=format&fit=crop&w=600&q=80",
+        unitType: "number",
+        label: "ብዛት (በፍሬ)፡",
+        defaultVal: 1,
+        unitName: "ፍሬ"
+      },
+      {
+        id: 11,
+        name: "DiSEqC Switch (4x1)",
+        desc: "ብዙ ሳተላይቶችን በአንድ ሪሲቨር ለማገናኘት",
+        image: "https://images.unsplash.com/photo-1563770660941-20978e870e26?auto=format&fit=crop&w=600&q=80",
+        unitType: "number",
+        label: "ብዛት (በፍሬ)፡",
+        defaultVal: 1,
+        unitName: "ፍሬ"
+      },
+      {
+        id: 12,
+        name: "Wi-Fi USB Antenna (ለሪሲቨር)",
+        desc: "ሪሲቨርን ከዋይፋይ እና ዩቲዩብ ጋር የሚያገናኝ",
+        image: "https://images.unsplash.com/photo-1614624532983-4ce03382d63d?auto=format&fit=crop&w=600&q=80",
+        unitType: "number",
+        label: "ብዛት (በፍሬ)፡",
+        defaultVal: 1,
+        unitName: "ፍሬ"
+      },
+      {
+        id: 13,
+        name: "AV / RCA Cable (3-in-1)",
+        desc: "ለነባር ቲቪዎች እና ዲኮደሮች የሚሆን ገመድ",
+        image: "https://images.unsplash.com/photo-1545127398-14699f92334b?auto=format&fit=crop&w=600&q=80",
+        unitType: "number",
+        label: "ብዛት (በፍሬ)፡",
+        defaultVal: 1,
+        unitName: "ፍሬ"
+      },
+      {
+        id: 14,
+        name: "F-Connectors & Cable Clips (ኮኔክተር እና ክሊፕ)",
+        desc: "የዲሽ ገመድ ማያያዣ እና ግድግዳ ማያዣ",
+        image: "https://images.unsplash.com/photo-1580894732444-8ecded7900cd?auto=format&fit=crop&w=600&q=80",
+        unitType: "select",
+        label: "ጥቅል ይምረጡ፡",
+        options: ["5 ኮኔክተር + 1 ጥቅል ክሊፕ", "10 ኮኔክተር + 2 ጥቅል ክሊፕ"]
+      },
+      {
+        id: 15,
+        name: "TV Power Supply / Adapter (12V / 19V)",
+        desc: "ለሪሲቨር እና ለኤልኢዲ ቲቪ የሚሆን አዳፕተር",
+        image: "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=600&q=80",
+        unitType: "select",
+        label: "ዓይነት ይምረጡ፡",
+        options: ["12V 2A (ለሪሲቨር)", "19V (ለLED ቲቪ)"]
+      }
+    ];
+
+    let customProducts = [];
+    let productOverrides = {};
+    let products = [];
+    let directReplaceTargetId = null;
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(customProducts));
+        localStorage.setItem(OVERRIDES_STORAGE_KEY, JSON.stringify(productOverrides));
+      } catch (e) {
+        console.warn("Local storage save warning:", e);
+      }
+    }
+
+    function compressImageFile(file, maxWidth = 650, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            let width = img.width;
+            let height = img.height;
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = event.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ፎቶውን ብቻ በቀጥታ መተካት (ሙሉ መረጃውን ሳይቀይር)
+    function triggerDirectPhotoReplace(id) {
+      directReplaceTargetId = String(id);
+      const fileInput = document.getElementById("direct-photo-replace-input");
+      fileInput.value = "";
+      fileInput.click();
+    }
+
+    async function handleDirectPhotoReplaced(event) {
+      const file = event.target.files[0];
+      if (!file || !directReplaceTargetId) return;
+
+      const targetId = directReplaceTargetId;
+      directReplaceTargetId = null;
+
+      try {
+        const newImageDataUrl = await compressImageFile(file);
+        const target = products.find((p) => String(p.id) === targetId);
+        if (!target) return;
+
+        if (target.isCustom) {
+          const cIdx = customProducts.findIndex((c) => String(c.id) === targetId);
+          if (cIdx !== -1) {
+            customProducts[cIdx].image = newImageDataUrl;
+            if (window.cloudStore && window.cloudStore.enabled() && customProducts[cIdx].cloudId) {
+              try {
+                await window.cloudStore.upsertProductState(customProducts[cIdx].cloudId, { image: newImageDataUrl });
+              } catch (e) {}
+            }
+          }
+        } else {
+          productOverrides[targetId] = {
+            ...(productOverrides[targetId] || {}),
+            image: newImageDataUrl
+          };
+          if (window.cloudStore && window.cloudStore.enabled()) {
+            try {
+              await window.cloudStore.upsertProductState("override_" + targetId, {
+                overrideKey: targetId,
+                ...productOverrides[targetId],
+                createdAt: Number(targetId)
+              });
+            } catch (e) {}
+          }
+        }
+
+        saveLocalState();
+        renderAllProducts();
+        alert(`✅ "${target.name}" ፎቶው በአዲስ ፎቶ በተሳካ ሁኔታ ተተክቷል (መረጃው ሳይቀየር)!`);
+      } catch (err) {
+        alert("⚠️ ፎቶውን መተካት አልተሳካም። እንደገና ይሞክሩ።");
+      }
+    }
+
+    function handleMeasureModeChange() {
+      const mode = document.getElementById("new-prod-measure-mode").value;
+      const priceLabel = document.getElementById("unit-price-label");
+      const priceHint = document.getElementById("unit-price-hint");
+      const qtyLabel = document.getElementById("qty-label");
+      const qtyHint = document.getElementById("qty-hint");
+      const breakdownInput = document.getElementById("new-prod-breakdown");
+      const breakdownHint = document.getElementById("breakdown-hint");
+
+      if (mode === "meter") {
+        priceLabel.textContent = "4. የአንድ ሜትር ዋጋ (በብር) *";
+        priceHint.textContent = "ለምሳሌ፡ 1 ሜትር = 500 ብር ከሆነ 500 ያስገቡ።";
+        qtyLabel.textContent = "5. የሜትር ብዛት (ለምሳሌ 3) *";
+        qtyHint.textContent = "ስንት ሜትር እንደሚዘረዘር ያስገቡ (ለምሳሌ 3 ሲሉ 1m, 2m, 3m በራስ-ሰር ይዘረዘራል)።";
+        breakdownHint.textContent = "የሜትር ዝርዝር እና ዋጋ (ለምሳሌ፡ 1 ሜትር = 500 ብር, 2 ሜትር = 1,000 ብር)።";
+      } else if (mode === "piece") {
+        priceLabel.textContent = "4. የአንድ ፍሬ ዋጋ (በብር) *";
+        priceHint.textContent = "ለምሳሌ፡ 1 ፍሬ = 200 ወይም 300 ብር ከሆነ 200 ያስገቡ።";
+        qtyLabel.textContent = "5. የፍሬ ብዛት (ለምሳሌ 3) *";
+        qtyHint.textContent = "የፍሬ ብዛት ያስገቡ (ለምሳሌ 3 ሲሉ 1 ፍሬ, 2 ፍሬ, 3 ፍሬ ከዋጋው ጋር ይዘረዘራል)።";
+        breakdownHint.textContent = "የፍሬ ዝርዝር እና ዋጋ (ለምሳሌ፡ 1 ፍሬ = 200 ብር, 2 ፍሬ = 400 ብር)።";
+      } else {
+        priceLabel.textContent = "4. መነሻ ዋጋ (በብር) *";
+        priceHint.textContent = "መነሻ ዋጋውን ያስገቡ (ለምሳሌ፡ 500)።";
+        qtyLabel.textContent = "5. የመጠን ደረጃ ብዛት *";
+        qtyHint.textContent = "የትልቀት/መጠን አማራጭ ብዛት ያስገቡ።";
+        breakdownInput.placeholder = "ለምሳሌ፡ ትንሽ (32 ኢንች) = 500 ብር, መካከለኛ (43 ኢንች) = 800 ብር, ትልቅ (55 ኢንች) = 1,200 ብር";
+        breakdownHint.textContent = "በትልቀቱ / በመጠኑ ያሉትን አማራጮች እና ዋጋ በኮማ (,) ለይተው ይጻፉ።";
+      }
+
+      autoBuildBreakdown();
+    }
+
+    function autoBuildBreakdown() {
+      const mode = document.getElementById("new-prod-measure-mode").value;
+      const unitPrice = parseFloat(document.getElementById("new-prod-unit-price").value);
+      const qty = parseInt(document.getElementById("new-prod-qty").value, 10);
+      const breakdownEl = document.getElementById("new-prod-breakdown");
+
+      if (isNaN(unitPrice) || unitPrice <= 0 || isNaN(qty) || qty < 1) return;
+
+      const list = [];
+      if (mode === "meter") {
+        for (let i = 1; i <= qty; i++) {
+          list.push(`${i} ሜትር = ${(unitPrice * i).toLocaleString()} ብር`);
+        }
+        breakdownEl.value = list.join(", ");
+      } else if (mode === "piece") {
+        for (let i = 1; i <= qty; i++) {
+          list.push(`${i} ፍሬ = ${(unitPrice * i).toLocaleString()} ብር`);
+        }
+        breakdownEl.value = list.join(", ");
+      }
+    }
+
+    function buildMergedProducts() {
+      const mergedDefaults = defaultProducts.map((p) => {
+        const ov = productOverrides[String(p.id)] || {};
+        return {
+          ...p,
+          ...ov,
+          id: p.id,
+          isCustom: false,
+          disabled: Boolean(ov.disabled)
+        };
+      });
+
+      const mergedCustoms = customProducts.map((c) => ({
+        ...c,
+        isCustom: true,
+        disabled: Boolean(c.disabled)
+      }));
+
+      return [...mergedDefaults, ...mergedCustoms];
+    }
+
+    function renderAllProducts() {
+      products = buildMergedProducts();
+      const productsContainer = document.getElementById("products-container");
+      productsContainer.innerHTML = "";
+      document.getElementById("product-count-badge").textContent = products.length;
+
+      products.forEach((p, idx) => {
+        const displayNum = idx + 1;
+        const isDisabled = Boolean(p.disabled);
+        const card = document.createElement("div");
+        card.className = `product-item ${isDisabled ? "disabled-stock" : ""}`;
+        card.id = `prod-card-${p.id}`;
+
+        let optionHTML = "";
+        if (p.unitType === "number") {
+          optionHTML = `
+            <label for="opt-${p.id}">${p.label}</label>
+            <input type="number" id="opt-${p.id}" min="1" value="${p.defaultVal || 1}" data-unit="${p.unitName || 'ፍሬ'}" ${isDisabled ? "disabled" : ""} />
+          `;
+        } else {
+          const opts = (p.options || []).map(o => `<option value="${o}">${o}</option>`).join("");
+          optionHTML = `
+            <label for="opt-${p.id}">${p.label}</label>
+            <select id="opt-${p.id}" ${isDisabled ? "disabled" : ""}>${opts}</select>
+          `;
+        }
+
+        const fallbackSvg = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240">
+            <rect width="400" height="240" fill="#1e293b"/>
+            <text x="50%" y="48%" dominant-baseline="middle" text-anchor="middle" fill="#f59e0b" font-family="sans-serif" font-size="22" font-weight="bold">#${displayNum} China Dish Sera</text>
+            <text x="50%" y="65%" dominant-baseline="middle" text-anchor="middle" fill="#e2e8f0" font-family="sans-serif" font-size="14">${p.name.substring(0, 32)}</text>
+          </svg>`
+        )}`;
+
+        let rightBadge = "";
+        if (isDisabled) {
+          rightBadge = `<span class="product-badge stock-off-tag">ያለቀ / የታገደ</span>`;
+        } else if (p.isCustom) {
+          rightBadge = `<span class="product-badge new-tag">አዲስ</span>`;
+        }
+
+        const stockNotice = isDisabled
+          ? `<div class="stock-alert-label">⛔ ይህ ዕቃ አልቋል / ለጊዜው ታግዷል</div>`
+          : "";
+
+        card.innerHTML = `
+          <div class="product-img-wrap" onclick="toggleCardClick('${p.id}')">
+            <span class="product-badge">#${displayNum}</span>
+            ${rightBadge}
+            <img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackSvg}';" />
+          </div>
+          <div class="product-body">
+            <label class="product-header">
+              <input type="checkbox" id="chk-${p.id}" onchange="toggleProduct('${p.id}')" ${isDisabled ? "disabled" : ""} />
+              <div>
+                <div class="product-title">${p.name}</div>
+                <div class="product-desc">${p.desc}</div>
+                ${stockNotice}
+              </div>
+            </label>
+            <div class="product-options">
+              ${optionHTML}
+            </div>
+          </div>
+        `;
+        productsContainer.appendChild(card);
+      });
+
+      renderAdminAllItemsList();
+    }
+
+    function renderAdminAllItemsList() {
+      const listEl = document.getElementById("admin-all-items-list");
+      if (!listEl) return;
+      listEl.innerHTML = "";
+
+      products.forEach((item, idx) => {
+        const isDisabled = Boolean(item.disabled);
+        const row = document.createElement("div");
+        row.className = `admin-item-row ${isDisabled ? "is-disabled" : ""}`;
+
+        const statusBadge = isDisabled
+          ? `<span style="color:#dc2626; font-weight:700; font-size:0.8rem;">⛔ ታግዷል (ያለቀ)</span>`
+          : `<span style="color:#16a34a; font-weight:700; font-size:0.8rem;">✅ ክፍት ነው (ይሸጣል)</span>`;
+
+        const toggleBtn = isDisabled
+          ? `<button type="button" class="btn btn-unlock-item" onclick="toggleStockStatus('${item.id}')">🔓 ክፈት (Available)</button>`
+          : `<button type="button" class="btn btn-lock-item" onclick="toggleStockStatus('${item.id}')">🔒 አግድ (Out of Stock)</button>`;
+
+        const deleteBtn = item.isCustom
+          ? `<button type="button" class="btn btn-danger" onclick="deleteCustomProductById('${item.id}')">🗑️ አጥፋ</button>`
+          : "";
+
+        row.innerHTML = `
+          <div class="admin-item-info">
+            <img src="${item.image}" alt="${item.name}" />
+            <div>
+              <div style="font-weight: 700; color: var(--primary);">#${idx + 1} - ${item.name}</div>
+              <div style="font-size: 0.82rem; color: var(--muted);">${item.desc}</div>
+              ${statusBadge}
+            </div>
+          </div>
+          <div class="admin-row-actions">
+            <button type="button" class="btn btn-photo" onclick="triggerDirectPhotoReplace('${item.id}')">🖼️ ፎቶ ቀይር</button>
+            ${toggleBtn}
+            <button type="button" class="btn btn-edit" onclick="openEditProduct('${item.id}')">✏️ ቀይር</button>
+            ${deleteBtn}
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    async function toggleStockStatus(id) {
+      const target = products.find((p) => String(p.id) === String(id));
+      if (!target) return;
+      const nextDisabled = !Boolean(target.disabled);
+
+      if (target.isCustom) {
+        const cIdx = customProducts.findIndex((c) => String(c.id) === String(id));
+        if (cIdx !== -1) {
+          customProducts[cIdx].disabled = nextDisabled;
+          if (window.cloudStore && window.cloudStore.enabled() && customProducts[cIdx].cloudId) {
+            try {
+              await window.cloudStore.upsertProductState(customProducts[cIdx].cloudId, { disabled: nextDisabled });
+            } catch (e) {}
+          }
+        }
+      } else {
+        const key = String(id);
+        productOverrides[key] = {
+          ...(productOverrides[key] || {}),
+          disabled: nextDisabled
+        };
+        if (window.cloudStore && window.cloudStore.enabled()) {
+          try {
+            await window.cloudStore.upsertProductState("override_" + key, {
+              overrideKey: key,
+              ...productOverrides[key],
+              createdAt: Number(key)
+            });
+          } catch (e) {}
+        }
+      }
+
+      saveLocalState();
+      renderAllProducts();
+    }
+
+    let pendingEditPhotoDataUrl = null;
+
+    function openEditProduct(id) {
+      const target = products.find((p) => String(p.id) === String(id));
+      if (!target) return;
+
+      pendingEditPhotoDataUrl = target.image;
+      document.getElementById("edit-prod-id").value = String(target.id);
+      document.getElementById("edit-prod-name").value = target.name;
+      document.getElementById("edit-prod-desc").value = target.desc;
+
+      if (Array.isArray(target.options) && target.options.length > 0) {
+        document.getElementById("edit-prod-options").value = target.options.join(", ");
+      } else {
+        document.getElementById("edit-prod-options").value = "";
+      }
+
+      document.getElementById("edit-img-preview").innerHTML = `<img src="${target.image}" alt="Current" />`;
+      document.getElementById("edit-product-box").style.display = "block";
+      document.getElementById("edit-product-box").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function cancelEditProduct() {
+      document.getElementById("edit-product-box").style.display = "none";
+      document.getElementById("edit-prod-photo").value = "";
+      pendingEditPhotoDataUrl = null;
+    }
+
+    async function saveEditedProduct() {
+      const id = document.getElementById("edit-prod-id").value;
+      const newName = document.getElementById("edit-prod-name").value.trim();
+      const newDesc = document.getElementById("edit-prod-desc").value.trim();
+      const rawOpts = document.getElementById("edit-prod-options").value.trim();
+      const parsedOpts = rawOpts ? rawOpts.split(",").map((s) => s.trim()).filter(Boolean) : null;
+
+      if (!newName) {
+        alert("የዕቃውን ስም ያስገቡ።");
+        return;
+      }
+
+      const target = products.find((p) => String(p.id) === String(id));
+      if (!target) return;
+
+      const updatedFields = {
+        name: newName,
+        desc: newDesc || target.desc,
+        image: pendingEditPhotoDataUrl || target.image
+      };
+
+      if (parsedOpts && parsedOpts.length > 0) {
+        updatedFields.unitType = "select";
+        updatedFields.options = parsedOpts;
+        updatedFields.label = target.label || "አማራጭ ይምረጡ፡";
+      }
+
+      if (target.isCustom) {
+        const cIdx = customProducts.findIndex((c) => String(c.id) === String(id));
+        if (cIdx !== -1) {
+          customProducts[cIdx] = { ...customProducts[cIdx], ...updatedFields };
+          if (window.cloudStore && window.cloudStore.enabled() && customProducts[cIdx].cloudId) {
+            try {
+              await window.cloudStore.upsertProductState(customProducts[cIdx].cloudId, updatedFields);
+            } catch (e) {}
+          }
+        }
+      } else {
+        const key = String(id);
+        productOverrides[key] = {
+          ...(productOverrides[key] || {}),
+          ...updatedFields
+        };
+        if (window.cloudStore && window.cloudStore.enabled()) {
+          try {
+            await window.cloudStore.upsertProductState("override_" + key, {
+              overrideKey: key,
+              ...productOverrides[key],
+              createdAt: Number(key)
+            });
+          } catch (e) {}
+        }
+      }
+
+      saveLocalState();
+      renderAllProducts();
+      cancelEditProduct();
+      alert("✅ ዕቃው በተሳካ ሁኔታ ተቀይሯል!");
+    }
+
+    window.loadAllProducts = async function () {
+      try {
+        const savedOv = localStorage.getItem(OVERRIDES_STORAGE_KEY);
+        productOverrides = savedOv ? JSON.parse(savedOv) : {};
+      } catch (e) {
+        productOverrides = {};
+      }
+
+      try {
+        const savedCustom = localStorage.getItem(LOCAL_STORAGE_KEY);
+        customProducts = savedCustom ? JSON.parse(savedCustom) : [];
+      } catch (e) {
+        customProducts = [];
+      }
+
+      try {
+        if (window.cloudStore && window.cloudStore.enabled()) {
+          const cloudItems = await window.cloudStore.fetchCustomProducts();
+          if (cloudItems) {
+            const cList = [];
+            cloudItems.forEach((docItem) => {
+              if (docItem.overrideKey) {
+                productOverrides[String(docItem.overrideKey)] = {
+                  ...productOverrides[String(docItem.overrideKey)],
+                  ...docItem
+                };
+              } else {
+                cList.push(docItem);
+              }
+            });
+            customProducts = cList;
+            saveLocalState();
+          }
+        }
+      } catch (e) {
+        console.warn("Cloud load warning:", e);
+      }
+
+      renderAllProducts();
+    };
+
+    function toggleCardClick(id) {
+      const target = products.find((p) => String(p.id) === String(id));
+      if (!target || target.disabled) return;
+      const chk = document.getElementById(`chk-${id}`);
+      if (!chk) return;
+      chk.checked = !chk.checked;
+      toggleProduct(id);
+    }
+
+    function toggleProduct(id) {
+      const target = products.find((p) => String(p.id) === String(id));
+      if (!target || target.disabled) return;
+      const chk = document.getElementById(`chk-${id}`);
+      const card = document.getElementById(`prod-card-${id}`);
+      if (!chk || !card) return;
+      if (chk.checked) {
+        card.classList.add("selected");
+      } else {
+        card.classList.remove("selected");
+      }
+    }
+
+    function loginAdmin() {
+      const passInput = document.getElementById("admin-pass-input").value;
+      const msgEl = document.getElementById("admin-login-msg");
+
+      if (passInput === ADMIN_PASSWORD) {
+        document.getElementById("admin-login-box").style.display = "none";
+        document.getElementById("admin-dashboard").style.display = "block";
+        msgEl.style.display = "none";
+        handleMeasureModeChange();
+        renderAdminAllItemsList();
+      } else {
+        msgEl.textContent = "❌ ያስገቡት ፓስወርድ ትክክል አይደለም። እንደገና ይሞክሩ።";
+        msgEl.className = "status-msg error";
+      }
+    }
+
+    function logoutAdmin() {
+      document.getElementById("admin-pass-input").value = "";
+      document.getElementById("admin-dashboard").style.display = "none";
+      document.getElementById("admin-login-box").style.display = "block";
+      cancelEditProduct();
+    }
+
+    let pendingPreviewDataUrl = null;
+    async function previewAdminImage(event, mode) {
+      const file = event.target.files[0];
+      const previewBox = document.getElementById(mode === "edit" ? "edit-img-preview" : "admin-img-preview");
+      if (!file) {
+        if (mode === "new") {
+          previewBox.innerHTML = "የተመረጠው ፎቶ (Done ሲባል) እዚህ ይታያል";
+          pendingPreviewDataUrl = null;
+        }
+        return;
+      }
+      previewBox.textContent = "⏳ ፎቶውን በማዘጋጀት ላይ...";
+      try {
+        const compressed = await compressImageFile(file);
+        if (mode === "edit") {
+          pendingEditPhotoDataUrl = compressed;
+        } else {
+          pendingPreviewDataUrl = compressed;
+        }
+        previewBox.innerHTML = `<img src="${compressed}" alt="Preview" />`;
+      } catch (e) {
+        previewBox.textContent = "⚠️ ፎቶውን ማንበብ አልተቻለም።";
+      }
+    }
+
+    document.getElementById("admin-add-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const statusEl = document.getElementById("admin-upload-status");
+      const btnEl = document.getElementById("admin-upload-btn");
+
+      const name = document.getElementById("new-prod-name").value.trim();
+      const mode = document.getElementById("new-prod-measure-mode").value;
+      const unitPrice = document.getElementById("new-prod-unit-price").value;
+      const qty = document.getElementById("new-prod-qty").value;
+      const breakdownText = document.getElementById("new-prod-breakdown").value.trim();
+      const extraDesc = document.getElementById("new-prod-desc").value.trim();
+
+      if (!pendingPreviewDataUrl) {
+        statusEl.textContent = "⚠️ እባክዎ ከጋለሪ/ፋይል ፎቶ ይምረጡ።";
+        statusEl.className = "status-msg error";
+        return;
+      }
+
+      const parsedOptions = breakdownText
+        .split(",")
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      const modeLabelMap = {
+        meter: "ሜትር እና ዋጋ ይምረጡ፡",
+        piece: "ፍሬ እና ዋጋ ይምረጡ፡",
+        size: "ትልቀት / መጠን እና ዋጋ ይምረጡ፡"
+      };
+
+      const modeTextMap = {
+        meter: `በሜትር (1 ሜትር = ${Number(unitPrice).toLocaleString()} ብር)`,
+        piece: `በፍሬ (1 ፍሬ = ${Number(unitPrice).toLocaleString()} ብር)`,
+        size: `በትልቀቱ / መጠኑ (መጠን፡ ${qty}፣ መነሻ ዋጋ፡ ${Number(unitPrice).toLocaleString()} ብር)`
+      };
+
+      const combinedDesc = [modeTextMap[mode], extraDesc].filter(Boolean).join(" • ");
+
+      btnEl.disabled = true;
+      btnEl.textContent = "⏳ በመጫን ላይ ነው...";
+
+      const newProduct = {
+        id: "custom_" + Date.now(),
+        name: name,
+        desc: combinedDesc,
+        image: pendingPreviewDataUrl,
+        unitType: "select",
+        label: modeLabelMap[mode],
+        options: parsedOptions.length > 0 ? parsedOptions : [`${qty} (${Number(unitPrice).toLocaleString()} ብር)`],
+        isCustom: true,
+        disabled: false
+      };
+
+      try {
+        if (window.cloudStore && window.cloudStore.enabled()) {
+          const cloudId = await window.cloudStore.addCustomProduct(newProduct);
+          newProduct.cloudId = cloudId;
+        }
+        customProducts.push(newProduct);
+        saveLocalState();
+
+        renderAllProducts();
+        this.reset();
+        pendingPreviewDataUrl = null;
+        document.getElementById("admin-img-preview").innerHTML = "የተመረጠው ፎቶ (Done ሲባል) እዚህ ይታያል";
+        handleMeasureModeChange();
+
+        statusEl.textContent = "✅ ዕቃው፣ ፎቶው እና የሜትር/ፍሬ/ትልቀት ዋጋ ዝርዝሩ በተሳካ ሁኔታ ተጭነዋል!";
+        statusEl.className = "status-msg success";
+      } catch (err) {
+        statusEl.textContent = "❌ መጫን አልተሳካም። እባክዎ እንደገና ይሞክሩ።";
+        statusEl.className = "status-msg error";
+      } finally {
+        btnEl.disabled = false;
+        btnEl.textContent = "📤 ዕቃውን ጫን (Upload to Store)";
+      }
+    });
+
+    async function deleteCustomProductById(id) {
+      const index = customProducts.findIndex((c) => String(c.id) === String(id));
+      if (index === -1) return;
+      const target = customProducts[index];
+      if (!confirm(`"${target.name}" ከዝርዝሩ ላይ ይጥፋ?`)) return;
+
+      try {
+        if (window.cloudStore && window.cloudStore.enabled() && target.cloudId) {
+          await window.cloudStore.removeCustomProduct(target.cloudId);
+        }
+      } catch (e) {
+        console.warn("Cloud delete warning:", e);
+      }
+
+      customProducts.splice(index, 1);
+      saveLocalState();
+      renderAllProducts();
+    }
+
+    // የካርታዎች ማስተዳደሪያ (order እና srv)
+    const mapState = {
+      order: { map: null, marker: null, scannedLink: null, coordsText: null },
+      srv: { map: null, marker: null, scannedLink: null, coordsText: null }
+    };
+
+    function initMap(prefix) {
+      if (mapState[prefix].map) return;
+      const defaultLat = 7.2367;
+      const defaultLng = 37.8894;
+      const map = L.map(`${prefix}-map`).setView([defaultLat, defaultLng], 13);
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap"
+      }).addTo(map);
+
+      const marker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(map);
+
+      function updateFromLatLng(lat, lng) {
+        const fixedLat = lat.toFixed(6);
+        const fixedLng = lng.toFixed(6);
+        mapState[prefix].scannedLink = `https://www.google.com/maps?q=${fixedLat},${fixedLng}`;
+        mapState[prefix].coordsText = `${fixedLat}, ${fixedLng}`;
+        document.getElementById(`${prefix}-map-info`).textContent =
+          `✅ ቦታ ተገኝቷል (${fixedLat}, ${fixedLng})። "ሎኬሽን አስገባ" የሚለውን ይጫኑ።`;
+      }
+
+      marker.on("dragend", function () {
+        const pos = marker.getLatLng();
+        updateFromLatLng(pos.lat, pos.lng);
+      });
+
+      map.on("click", function (e) {
+        marker.setLatLng(e.latlng);
+        updateFromLatLng(e.latlng.lat, e.latlng.lng);
+      });
+
+      mapState[prefix].map = map;
+      mapState[prefix].marker = marker;
+    }
+
+    function switchTab(sectionId, btn) {
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(sectionId).classList.add("active");
+      btn.classList.add("active");
+
+      setTimeout(() => {
+        if (sectionId === "shop-section" && mapState.order.map) {
+          mapState.order.map.invalidateSize();
+        }
+        if (sectionId === "service-section") {
+          initMap("srv");
+          mapState.srv.map.invalidateSize();
+        }
+      }, 100);
+    }
+
+    function scanLocation(prefix) {
+      const infoEl = document.getElementById(`${prefix}-map-info`);
+
+      if (!navigator.geolocation) {
+        infoEl.textContent = "⚠️ ስልክዎ ወይም ብራውዘርዎ GPS አይደግፍም። በካርታው ላይ ቦታውን ይንኩ።";
+        return;
+      }
+
+      infoEl.textContent = "⏳ Scan እየተደረገ ነው... ያሉበትን ቦታ በጂፒኤስ በመፈለግ ላይ ነው።";
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const fixedLat = lat.toFixed(6);
+          const fixedLng = lng.toFixed(6);
+
+          mapState[prefix].map.setView([lat, lng], 16);
+          mapState[prefix].marker.setLatLng([lat, lng]);
+          mapState[prefix].scannedLink = `https://www.google.com/maps?q=${fixedLat},${fixedLng}`;
+          mapState[prefix].coordsText = `${fixedLat}, ${fixedLng}`;
+
+          infoEl.textContent = `🎯 ቦታዎ በካርታው ላይ ተገኝቷል (${fixedLat}, ${fixedLng})! አሁን "ሎኬሽን አስገባ" የሚለውን ይጫኑ።`;
+        },
+        () => {
+          infoEl.textContent = "⚠️ ጂፒኤስ ቦታውን ማግኘት አልቻለም (Location/GPS መብራቱን ያረጋግጡ ወይም በካርታው ላይ ቦታዎን ይንኩ)።";
+        },
+        { enableHighAccuracy: true, timeout: 12000 }
+      );
+    }
+
+    function insertLocation(prefix) {
+      const inputEl = document.getElementById(`${prefix}-location`);
+      const infoEl = document.getElementById(`${prefix}-map-info`);
+
+      if (mapState[prefix].scannedLink) {
+        inputEl.value = mapState[prefix].scannedLink;
+        infoEl.textContent = `📌 ሎኬሽኑ በትክክል ገብቷል፦ ${mapState[prefix].scannedLink}`;
+      } else if (mapState[prefix].marker) {
+        const pos = mapState[prefix].marker.getLatLng();
+        const link = `https://www.google.com/maps?q=${pos.lat.toFixed(6)},${pos.lng.toFixed(6)}`;
+        inputEl.value = link;
+        infoEl.textContent = `📌 የካርታው ሎኬሽን ገብቷል፦ ${link}`;
+      } else {
+        infoEl.textContent = "⚠️ እባክዎ በመጀመሪያ 'Scan' የሚለውን በመጫን ቦታዎን ያግኙ።";
+      }
+    }
+
+    async function sendToFormspree(payload, btnEl, statusEl, formEl, resetExtras) {
+      const originalText = btnEl.textContent;
+      btnEl.disabled = true;
+      btnEl.textContent = "⏳ በመላክ ላይ ነው...";
+      statusEl.className = "status-msg";
+      statusEl.style.display = "none";
+
+      try {
+        const response = await fetch(FORMSPREE_ENDPOINT, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (response.ok) {
+          statusEl.textContent = "✅ መረጃዎ እና ሎኬሽኑ በተሳካ ሁኔታ ወደ China Dish Sera ኢሜል ተልኳል! (ድጋፍ፡ 0978749166)";
+          statusEl.className = "status-msg success";
+          formEl.reset();
+          if (resetExtras) resetExtras();
+        } else {
+          throw new Error("Server error");
+        }
+      } catch (err) {
+        statusEl.textContent = "❌ መላክ አልተሳካም። እባክዎ ኢንተርኔትዎን ያረጋግጡ ወይም በቀጥታ በ 0978749166 ይደውሉ።";
+        statusEl.className = "status-msg error";
+      } finally {
+        btnEl.disabled = false;
+        btnEl.textContent = originalText;
+      }
+    }
+
+    document.getElementById("order-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const selectedItems = [];
+      products.forEach((p) => {
+        if (p.disabled) return;
+        const chk = document.getElementById(`chk-${p.id}`);
+        if (chk && chk.checked) {
+          const optEl = document.getElementById(`opt-${p.id}`);
+          const detail = p.unitType === "number"
+            ? `${optEl.value} ${optEl.dataset.unit}`
+            : optEl.value;
+          selectedItems.push(`${p.name} (${detail})`);
+        }
+      });
+
+      if (selectedItems.length === 0) {
+        const statusEl = document.getElementById("order-status");
+        statusEl.textContent = "⚠️ እባክዎ ከላይ ከተዘረዘሩት ክፍት የኤሌክትሮኒክስ ዕቃዎች ቢያንስ አንዱን ይምረጡ።";
+        statusEl.className = "status-msg error";
+        return;
+      }
+
+      const payload = {
+        _subject: "🛒 አዲስ የኤሌክትሮኒክስ ዕቃ ትዕዛዝ - China Dish Sera",
+        የጥያቄ_ዓይነት: "የኤሌክትሮኒክስ ዕቃ ግዢ ትዕዛዝ",
+        የደንበኛ_ስም: document.getElementById("order-name").value,
+        ስልክ_ቁጥር: document.getElementById("order-phone").value,
+        ኢሜል: document.getElementById("order-email").value || "አልተሰጠም",
+        የተመረጡ_ዕቃዎች: selectedItems.join(" | "),
+        የደንበኛ_ሎኬሽን_Maps: document.getElementById("order-location").value,
+        ተጨማሪ_ማሳሰቢያ: document.getElementById("order-note").value || "የለም"
+      };
+
+      sendToFormspree(
+        payload,
+        document.getElementById("order-submit-btn"),
+        document.getElementById("order-status"),
+        this,
+        () => {
+          products.forEach((p) => {
+            const chk = document.getElementById(`chk-${p.id}`);
+            const card = document.getElementById(`prod-card-${p.id}`);
+            if (chk) chk.checked = false;
+            if (card) card.classList.remove("selected");
+          });
+          mapState.order.scannedLink = null;
+          document.getElementById("order-map-info").textContent =
+            'ካርታው በገጹ ላይ ተከፍቷል። "Scan" የሚለውን በመጫን ያሉበትን ቦታ ይፈልጉ።';
+        }
+      );
+    });
+
+    document.getElementById("service-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const payload = {
+        _subject: "🛠️ አዲስ የዲሽ ጥገና / ቲቪ ተከላ ጥያቄ - China Dish Sera",
+        የጥያቄ_ዓይነት: "የጥገና እና ተከላ አገልግሎት",
+        የደንበኛ_ስም: document.getElementById("srv-name").value,
+        ስልክ_ቁጥር: document.getElementById("srv-phone").value,
+        የአገልግሎት_ዓይነት: document.getElementById("srv-type").value,
+        የቲቪ_መጠን: document.getElementById("srv-tv-size").value,
+        የደንበኛ_ሎኬሽን_Maps: document.getElementById("srv-location").value,
+        ዝርዝር_መግለጫ: document.getElementById("srv-details").value || "የለም"
+      };
+
+      sendToFormspree(
+        payload,
+        document.getElementById("srv-submit-btn"),
+        document.getElementById("srv-status"),
+        this,
+        () => {
+          mapState.srv.scannedLink = null;
+          document.getElementById("srv-map-info").textContent =
+            'ካርታው በገጹ ላይ ተከፍቷል። "Scan" የሚለውን በመጫን ያሉበትን ቦታ ይፈልጉ።';
+        }
+      );
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initMap("order");
+      renderAllProducts();
+    });
+  </script>
+</body>
+</html>
